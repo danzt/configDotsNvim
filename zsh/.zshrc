@@ -160,3 +160,6 @@ if command -v eza >/dev/null; then
   alias la='eza -la --icons --git --group-directories-first --time-style=relative'
   alias lt='eza --tree --level=2 --icons --group-directories-first'
 fi
+
+# Gentle Shell (ChatGPT/Codex subscription) as the main screen in herdr (rail pane + nvim edits tab)
+alias cdev="$HOME/.config/claude/dev"

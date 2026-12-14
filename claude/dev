@@ -1,20 +1,21 @@
 #!/bin/sh
-# Claude as the main screen, run inside a herdr pane in the project directory:
-#   this pane      -> claude
+# Gentle Shell (with ChatGPT/Codex subscription) as the main screen inside a herdr pane:
+#   this pane      -> gentle-shell (provider: openai-codex, authenticated via ChatGPT OAuth)
 #   pane on right  -> standalone rail (claude/rail.mjs)
-#   tab "edits"    -> nvim with the tree of edited files (claude/edits-nvim); connect it from Claude with /ide
-# Opens claude's session picker for this folder when it has sessions (a new one otherwise). Any argument
-# replaces that default and goes straight to claude (e.g. `dev --continue` for the latest, `dev --model opus` for a fresh one).
-# CLAUDE_BIN overrides the command.
+#   tab "edits"    -> nvim with the tree of edited files (claude/edits-nvim)
+# On first run (no saved session), opens the official ChatGPT OAuth login flow.
+# Subsequent runs reuse the saved session in ~/.gentle-shell/agent/auth.json without OPENAI_API_KEY.
+# Any argument is forwarded to pi inside gentle-shell (e.g. `cdev --continue`, `cdev --model gpt-6.1-terra`).
+# GENTLE_SHELL_BIN, CDEV_PROVIDER, and CDEV_MODEL override the defaults.
 here=$(cd "$(dirname "$0")" && pwd)
 pid() { jq -r '.result.pane.pane_id // .result.root_pane.pane_id // .result.pane_id // empty'; }
 
 cur=$(herdr pane current | pid)
-[ -n "$cur" ] || { echo "dev: run it inside a herdr pane" >&2; exit 1; }
+[ -n "$cur" ] || { echo "cdev: run it inside a herdr pane" >&2; exit 1; }
 ws=${cur%%:*}
 tab=$(herdr pane current | jq -r '.result.pane.tab_id // empty')
 
-# 0.75 keeps the share for this pane (claude); the new pane gets the rest.
+# 0.75 keeps the share for this pane (gentle-shell); the new pane gets the rest.
 # Reuse the rail already running in this tab instead of stacking another one.
 have_rail=$(herdr pane list | jq -r --arg t "$tab" '.result.panes[] | select(.tab_id == $t and (.terminal_title | test("rail\\.mjs$"))) | .pane_id' | head -1)
 [ -n "$have_rail" ] || rail=$(herdr pane split "$cur" --direction right --ratio 0.75 --cwd "$PWD" --no-focus | pid)
@@ -25,9 +26,30 @@ if ! herdr tab list | jq -e --arg ws "$ws" '.result.tabs[] | select(.workspace_i
   [ -n "$edits" ] && herdr pane run "$edits" "$here/edits-nvim" >/dev/null
 fi
 
-if [ $# -eq 0 ]; then
-  proj="$HOME/.claude/projects/$(printf %s "$PWD" | sd '[^A-Za-z0-9]' '-')"
-  fd -q -e jsonl -d 1 . "$proj" 2>/dev/null && set -- --resume
+# Never use pay-per-token OpenAI API keys in cdev.
+unset OPENAI_API_KEY
+
+gentle_bin=${GENTLE_SHELL_BIN:-gentle-shell}
+provider=${CDEV_PROVIDER:-openai-codex}
+model=${CDEV_MODEL:-gpt-6.2-sol}
+
+if ! command -v "$gentle_bin" >/dev/null 2>&1; then
+  echo "cdev: '$gentle_bin' not found. Install Gentle Shell first." >&2
+  exit 1
 fi
 
-exec ${CLAUDE_BIN:-claude --chrome} "$@"
+if ! "$gentle_bin" auth check --provider "$provider" >/dev/null 2>&1; then
+  printf 'cdev: no active ChatGPT session for %s; starting official login...\n' "$provider"
+  "$gentle_bin" auth login "$provider" || exit 1
+fi
+
+if [ $# -eq 0 ]; then
+  gs_home=${GENTLE_SHELL_HOME:-$HOME/.gentle-shell/agent}
+  sess_slug=$(printf %s "$PWD" | tr '/' '-')
+  sess_dir="$gs_home/sessions/-${sess_slug}--"
+  if [ -d "$sess_dir" ] && find "$sess_dir" -maxdepth 1 -name '*.jsonl' -print -quit 2>/dev/null | grep -q .; then
+    set -- --resume
+  fi
+fi
+
+exec "$gentle_bin" -- --provider "$provider" --model "$model" "$@"

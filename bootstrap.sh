@@ -40,10 +40,16 @@ if [ -e "$HOME/.zshrc" ] && [ ! -L "$HOME/.zshrc" ]; then
 fi
 ln -sf "$CONFIG/zsh/.zshrc" "$HOME/.zshrc"
 
+# 7. Sync Gentle Shell ChatGPT/Codex profile (no credentials stored)
+if [ -x "$CONFIG/gentle-shell/sync-profile.sh" ]; then
+  "$CONFIG/gentle-shell/sync-profile.sh"
+fi
+
 cat <<'EOF'
 
 Done. Manual steps left (credentials are never stored in this repo):
   - gh auth login
+  - gentle-shell auth login openai-codex (or run `cdev` inside herdr to sign in with ChatGPT)
   - Store API keys in the macOS Keychain (the zshrc reads notion-api-key,
     github-personal-access-token, figma-token and gemini-api-key)
   - Open Neovim once so lazy.nvim installs the plugins from lazy-lock.json

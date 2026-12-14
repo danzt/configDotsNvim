@@ -25,3 +25,10 @@ herdr/release-notes.json
 nvim/spell/
 nvim-old/
 nvim.principal/
+
+# Gentle Shell / AI credentials, tokens, and session state
+auth.json
+**/auth.json
+*.token
+*.cookies
+gentle-shell/agent/

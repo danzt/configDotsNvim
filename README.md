@@ -83,7 +83,9 @@ herdr pane ──▶ Neovim / Claude Code / Codex
 | `wezterm/`, `kitty/`, `zellij/` | Alternative terminal and multiplexer configs |
 | `atuin/`, `gga/`, `git/` | Shell history, GGA and global git ignore |
 | `ytrail/` | YouTube Music panel used from herdr |
-| `claude/` | Claude Code hooks and status line |
+| `claude/` | `cdev` launcher (`herdr` + Gentle Shell), hooks and status line |
+| `gentle-shell/` | Gentle Shell `chatgpt-codex` profile template and sync script |
+| `docs/` | Guides (including [`cdev-chatgpt.md`](docs/cdev-chatgpt.md)) |
 | `Brewfile`, `bootstrap.sh` | Everything needed to rebuild the machine |
 
 ## Updating
